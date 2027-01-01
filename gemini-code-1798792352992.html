@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>長距離搬送 お見積書作成ツール｜株式会社 コープ葬祭</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=Noto+Serif+JP:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans JP', sans-serif;
+      background-color: #f1f5f9;
+      color: #1e293b;
+    }
+    .font-serif-jp {
+      font-family: 'Noto Serif JP', serif;
+    }
+    .a4-paper {
+      width: 100%;
+      max-width: 210mm;
+      min-height: 297mm;
+      background: #ffffff;
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.12), 0 8px 10px -6px rgba(15, 23, 42, 0.08);
+      margin: 0 auto;
+      padding: 13mm 14mm;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    @page {
+      size: A4 portrait;
+      margin: 8mm;
+    }
+    @media print {
+      body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .no-print { display: none !important; }
+      .print-container {
+        display: block !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: visible !important;
+      }
+      .a4-paper {
+        width: 100% !important;
+        max-width: none !important;
+        min-height: auto !important;
+        box-shadow: none !important;
+        margin: 0 !important;
+        padding: 4mm 6mm !important;
+        border: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="antialiased">
+
+  <header class="no-print bg-slate-900 text-white border-b border-slate-700 sticky top-0 z-30 shadow-md">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-slate-700 border border-slate-500 flex items-center justify-center text-slate-100 font-serif-jp font-bold text-lg">コ</div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-wide flex items-center gap-2">
+            長距離搬送 見積もり作成ツール
+            <span class="hidden sm:inline-block text-[11px] font-normal bg-slate-700 text-slate-200 px-2 py-0.5 rounded-full">令和8年12月1日改定 規定準拠</span>
+          </h1>
+          <p class="text-[11px] text-slate-300">普通車（トヨタ ノア等）専用｜A4縦帳票リアルタイム作成・PDF出力</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnSample" type="button" onclick="window.loadSampleData()" class="px-3.5 py-2 text-xs sm:text-sm font-bold rounded-lg bg-sky-600 hover:bg-sky-500 text-white shadow transition cursor-pointer">
+          サンプル入力（172km・深夜）
+        </button>
+        <button id="btnReset" type="button" onclick="window.resetFormData()" class="px-3 py-2 text-xs sm:text-sm font-medium rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 transition cursor-pointer">
+          リセット
+        </button>
+        <button id="btnPrint" type="button" onclick="window.print()" class="px-4 py-2 text-xs sm:text-sm font-bold rounded-lg bg-amber-600 hover:bg-amber-500 text-white shadow transition flex items-center gap-1.5 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6v-8z"/>
+          </svg>
+          印刷 / PDF保存
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-[1600px] mx-auto p-3 sm:p-5 lg:p-6 grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+
+    <!-- 左カラム：入力フォーム -->
+    <section class="no-print xl:col-span-5 space-y-4">
+
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="bg-slate-800 text-white px-4 py-2.5 text-sm font-bold flex items-center justify-between">
+          <span>1. 見積書・発行元・搬送区間</span>
+          <span class="text-[11px] font-normal text-slate-300">帳票ヘッダーに反映</span>
+        </div>
+        <div class="p-4 space-y-3 text-sm">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label for="inQuoteNo" class="block text-xs font-medium text-slate-600 mb-1">見積番号</label>
+              <input id="inQuoteNo" type="text" placeholder="CS-2027-001" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-500">
+            </div>
+            <div>
+              <label for="inIssueDate" class="block text-xs font-medium text-slate-600 mb-1">発行日</label>
+              <input id="inIssueDate" type="date" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-500">
+            </div>
+            <div>
+              <label for="inValidUntil" class="block text-xs font-medium text-slate-600 mb-1">有効期限</label>
+              <input id="inValidUntil" type="date" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-500">
+            </div>
+          </div>
+          <div>
+            <label for="inClientName" class="block text-xs font-medium text-slate-600 mb-1">宛先（取引先名・ご依頼元）</label>
+            <input id="inClientName" type="text" placeholder="例：〇〇葬祭 御中" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-500">
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-slate-200">
+            <div>
+              <label for="inSenderName" class="block text-xs font-medium text-slate-600 mb-1">発行元（社名）</label>
+              <input id="inSenderName" type="text" value="株式会社 コープ葬祭" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-500">
+            </div>
+            <div>
+              <label for="inSenderBranch" class="block text-xs font-medium text-slate-600 mb-1">拠点・所在地</label>
+              <input id="inSenderBranch" type="text" value="本社：山口県萩市" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-500">
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-slate-200">
+            <div>
+              <label for="inOrigin" class="block text-xs font-medium text-slate-600 mb-1">出発地</label>
+              <input id="inOrigin" type="text" placeholder="例：山口県萩市（本社車庫）" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-500">
+            </div>
+            <div>
+              <label for="inDestination" class="block text-xs font-medium text-slate-600 mb-1">目的地</label>
+              <input id="inDestination" type="text" placeholder="例：広島県広島市（ご自宅）" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-500">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="bg-slate-800 text-white px-4 py-2.5 text-sm font-bold flex items-center justify-between">
+          <span>2. 走行距離</span>
+          <span class="text-[11px] font-normal text-slate-300">普通車：基本13,537円 / 加算3,490円</span>
+        </div>
+        <div class="p-4 space-y-3 text-sm">
+          <div class="bg-slate-50 rounded-lg p-3.5 border border-slate-200 space-y-2">
+            <div class="flex items-center justify-between">
+              <label for="inDistance" class="text-xs font-bold text-slate-800">走行距離（km）</label>
+              <span id="badgeDistanceFee" class="text-xs font-bold text-slate-900 bg-white border border-slate-300 px-2.5 py-0.5 rounded">距離加算: ¥0</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <input id="inDistance" type="number" min="0" step="1" value="0" class="w-32 rounded-lg border border-slate-300 px-3 py-1.5 text-base font-bold text-slate-900 bg-white">
+              <span class="text-sm font-medium text-slate-600">km</span>
+            </div>
+            <p id="lblDistanceBreakdown" class="text-xs text-sky-900 font-semibold bg-sky-50 rounded px-2.5 py-1.5 border border-sky-200">
+              計算対象：0km（初乗り10km除く 0区間加算）
+            </p>
+            <p class="text-[11px] text-slate-500">
+              ※初乗り10kmを超えた分は、10kmまでを増すごとに1区間として加算します（例：12km → 1区間、172km → 17区間）。
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="bg-slate-800 text-white px-4 py-2.5 text-sm font-bold flex items-center justify-between">
+          <span>3. 割増・要員（税抜）</span>
+          <span class="text-[11px] font-normal text-slate-300">22:00〜5:00深夜規定</span>
+        </div>
+        <div class="p-4 space-y-3 text-sm">
+          <div class="bg-slate-50 rounded-lg p-3 border border-slate-200 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-xs font-bold text-slate-800">迎地作業（1作業：2,500円）</div>
+              <div class="flex items-center gap-1.5">
+                <input id="inPickupQty" type="number" min="0" step="1" value="1" class="w-16 rounded-lg border border-slate-300 px-2 py-1 text-sm text-center font-bold bg-white">
+                <span class="text-xs text-slate-600">作業</span>
+              </div>
+            </div>
+            <div class="border-t border-slate-200 pt-2.5 flex items-center justify-between gap-2">
+              <div class="text-xs font-bold text-slate-800">安置作業（1作業：2,500円）</div>
+              <div class="flex items-center gap-1.5">
+                <input id="inPlacementQty" type="number" min="0" step="1" value="1" class="w-16 rounded-lg border border-slate-300 px-2 py-1 text-sm text-center font-bold bg-white">
+                <span class="text-xs text-slate-600">作業</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-slate-50 rounded-lg p-3 border border-slate-200 space-y-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input id="chkRelief" type="checkbox" class="w-4 h-4 rounded text-slate-900">
+                <span class="text-xs font-bold text-slate-800">長距離交代人員（1名：20,000円）</span>
+              </label>
+              <button id="btnReliefAuto" type="button" class="text-[11px] text-sky-700 hover:underline cursor-pointer">自動判定に戻す</button>
+            </div>
+            <div class="pl-6">
+              <span id="badgeReliefStatus" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-600">150km以上で自動ON</span>
+            </div>
+          </div>
+
+          <div class="bg-slate-50 rounded-lg p-3 border border-slate-200 space-y-3">
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input id="chkNightWork" type="checkbox" class="w-4 h-4 rounded text-slate-900">
+              <span class="text-xs font-bold text-slate-800">深夜・早朝作業（22:00〜5:00）：1作業 2,100円</span>
+            </label>
+            <div id="nightTimeRow" class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200 opacity-50 transition">
+              <div>
+                <div class="text-xs font-bold text-slate-800">深夜・早朝稼働時間（22:00〜5:00）</div>
+                <div class="text-[11px] text-slate-500">30分毎 1,100円（上のチェックONで加算）</div>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <select id="inNightMinutes" disabled class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-bold bg-slate-100 text-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-500 cursor-pointer disabled:cursor-not-allowed">
+                  <option value="0">0分</option>
+                  <option value="30">30分</option>
+                  <option value="60">60分</option>
+                  <option value="90">90分</option>
+                  <option value="120">120分</option>
+                  <option value="150">150分</option>
+                  <option value="180">180分</option>
+                  <option value="210">210分</option>
+                  <option value="240">240分</option>
+                  <option value="270">270分</option>
+                  <option value="300">300分</option>
+                  <option value="330">330分</option>
+                  <option value="360">360分</option>
+                  <option value="390">390分</option>
+                  <option value="420">420分</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. 搬送用品・オプション（割引対象） -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="bg-slate-800 text-white px-4 py-2.5 text-sm font-bold flex items-center justify-between">
+          <span>4. 搬送用品・オプション（税抜・割引対象）</span>
+          <button id="btnAddOption" type="button" class="text-[11px] font-bold bg-amber-600 hover:bg-amber-500 text-white px-2.5 py-1 rounded transition cursor-pointer">
+            ＋ 行を追加
+          </button>
+        </div>
+        <div class="p-4 space-y-2 text-sm">
+          <div class="text-xs font-bold text-slate-700">搬送用品・オプション（複数行の追加・削除可）</div>
+          <div id="optionsContainer" class="space-y-2"></div>
+        </div>
+      </div>
+
+      <!-- 5. 立替金（割引対象外） -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="bg-blue-900 text-white px-4 py-2.5 text-sm font-bold flex items-center justify-between">
+          <span>5. 立替金（税抜・割引対象外）</span>
+          <span class="text-[11px] font-normal text-blue-200">割引の計算対象から除外</span>
+        </div>
+        <div class="p-4 space-y-3 text-sm">
+          <div class="bg-blue-50/70 rounded-lg p-3 border border-blue-200 space-y-1.5">
+            <label for="inHighwayFee" class="block text-xs font-bold text-slate-800">高速道路料金（通常料金・実費精算）</label>
+            <div class="flex items-center gap-2">
+              <span class="text-slate-500 font-bold">¥</span>
+              <input id="inHighwayFee" type="number" min="0" step="10" value="0" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-bold bg-white">
+            </div>
+            <p class="text-[11px] text-slate-600">※割引前の通常料金を入力推奨（ETC確定額にて実費精算）</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6. 割引設定 -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="bg-emerald-800 text-white px-4 py-2.5 text-sm font-bold flex items-center justify-between">
+          <span>6. 割引設定（立替金以外）</span>
+          <span class="text-[11px] font-normal text-emerald-200">任意入力</span>
+        </div>
+        <div class="p-4 space-y-2 text-sm">
+          <div class="bg-emerald-50/70 rounded-lg p-3 border border-emerald-200 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <label for="inDiscountRate" class="block text-xs font-bold text-slate-800">割引率（立替金以外を対象）</label>
+              <p class="text-[11px] text-slate-600">例：社長判断で5%引きの場合は「5」と入力</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <input id="inDiscountRate" type="number" min="0" max="100" step="0.5" value="0" class="w-20 rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm text-right font-bold bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <span class="text-sm font-bold text-slate-700">%</span>
+            </div>
+          </div>
+          <div id="lblDiscountPreview" class="text-xs text-emerald-900 font-semibold text-right hidden">
+            割引額：-¥0
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- 右カラム：A4縦見積書プレビュー -->
+    <section class="print-container xl:col-span-7 overflow-x-auto pb-8">
+      <div class="a4-paper rounded-sm">
+        <div>
+          <div class="border-b-2 border-slate-900 pb-3 mb-5 flex items-end justify-between">
+            <div>
+              <p class="text-[11px] tracking-[0.25em] text-slate-500 uppercase mb-0.5">Quotation</p>
+              <h2 class="font-serif-jp text-3xl font-bold text-slate-900 tracking-[0.2em]">御 見 積 書</h2>
+            </div>
+            <div class="text-right text-[11px] leading-relaxed text-slate-700">
+              <div><span class="text-slate-500">見積番号：</span><span id="pvQuoteNo" class="font-semibold text-slate-900">-</span></div>
+              <div><span class="text-slate-500">発行日：</span><span id="pvIssueDate">-</span></div>
+              <div><span class="text-slate-500">有効期限：</span><span id="pvValidUntil">-</span></div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-12 gap-6 mb-5">
+            <div class="col-span-7">
+              <div class="border-b border-slate-800 pb-1.5 mb-2">
+                <span id="pvClientName" class="font-serif-jp text-lg font-bold text-slate-900">（宛先未入力）</span>
+              </div>
+              <p class="text-[11px] text-slate-600 mb-3">下記の通り、長距離ご搬送のお見積りを申し上げます。</p>
+              <div class="bg-slate-50 border-2 border-slate-900 px-4 py-3 flex items-baseline justify-between">
+                <span class="text-xs font-bold text-slate-800">御見積合計金額（税込）</span>
+                <span id="pvGrandTotal" class="font-serif-jp text-2xl font-bold text-slate-900 tracking-wide">¥0-</span>
+              </div>
+            </div>
+            <div class="col-span-5 text-[11px] leading-relaxed text-slate-700 border-l border-slate-300 pl-4 flex flex-col justify-center">
+              <div id="pvSenderName" class="font-serif-jp text-base font-bold text-slate-900 mb-1">株式会社 コープ葬祭</div>
+              <div id="pvSenderBranch">本社：山口県萩市</div>
+              <div class="text-[10.5px] text-slate-500 mt-1">一般貨物自動車運送事業（霊柩）</div>
+              <div class="text-[10.5px] text-slate-500">（令和8年12月1日改定 規定準拠）</div>
+            </div>
+          </div>
+
+          <div class="bg-slate-100 border border-slate-300 px-3.5 py-2 mb-4 text-[11px] grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1">
+            <div><span class="font-bold text-slate-600">出発地：</span><span id="pvOrigin">-</span></div>
+            <div><span class="font-bold text-slate-600">目的地：</span><span id="pvDestination">-</span></div>
+            <div><span class="font-bold text-slate-600">使用車両：</span><span>普通車（トヨタ ノア等）</span></div>
+            <div><span class="font-bold text-slate-600">計算対象距離：</span><span id="pvDistanceBreakdown">-</span></div>
+          </div>
+
+          <table class="w-full border-collapse text-[11px] mb-4">
+            <thead>
+              <tr class="bg-slate-800 text-white">
+                <th class="py-2 px-2.5 text-left font-medium w-[48%]">項目</th>
+                <th class="py-2 px-2 text-center font-medium w-[16%]">数量 / 単位</th>
+                <th class="py-2 px-2 text-right font-medium w-[18%]">単価（税抜）</th>
+                <th class="py-2 px-2.5 text-right font-medium w-[18%]">金額（税抜）</th>
+              </tr>
+            </thead>
+            <tbody id="pvTableBody" class="divide-y divide-slate-200 border-b border-slate-400"></tbody>
+          </table>
+
+          <div class="flex justify-end mb-5">
+            <table class="w-[56%] text-[11.5px] border-collapse">
+              <tr class="border-b border-slate-200">
+                <td class="py-1.5 px-2 text-slate-600 font-medium">小計（税抜）</td>
+                <td id="pvSubtotal" class="py-1.5 px-2.5 text-right font-semibold text-slate-900">¥0</td>
+              </tr>
+              <tr class="border-b border-slate-200">
+                <td class="py-1.5 px-2 text-slate-600 font-medium">消費税（10%）</td>
+                <td id="pvTax" class="py-1.5 px-2.5 text-right font-semibold text-slate-900">¥0</td>
+              </tr>
+              <tr class="bg-slate-100 border-b-2 border-slate-900">
+                <td class="py-2 px-2 text-slate-900 font-bold">税込合計金額</td>
+                <td id="pvTotalBottom" class="py-2 px-2.5 text-right font-bold text-sm text-slate-900">¥0</td>
+              </tr>
+            </table>
+          </div>
+        </div>
+
+        <div class="border-t border-slate-400 pt-3">
+          <div class="text-[11px] font-bold text-slate-900 mb-1.5">注記・特記事項</div>
+          <ul class="text-[10.5px] leading-relaxed text-slate-700 bg-slate-50 border border-slate-200 p-3 space-y-1">
+            <li>※運賃・料金は令和8年12月1日改定規定に基づき算出（初乗り10kmを超えた分は10kmまでを増すごとに加算）。</li>
+            <li>※高速道路料金（立替金）は割引対象外です。通常料金（概算）を記載しており、当日の交通状況・通過時間帯により変動する場合があり、ETC利用照会サービスの確定額に基づく実費精算とします。</li>
+            <li>※記載外の追加用品（ドライアイス追加・棺等）や待機時間（車両留置料）が発生した場合は、別途実費を申し受けます。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const BASE_RAW = 13537;
+      const ADD_UNIT = 3490;
+
+      function floorYen(val) {
+        const num = Number(val);
+        if (!isFinite(num) || num <= 0) return 0;
+        return Math.floor(num);
+      }
+
+      function yen(val) {
+        const num = Math.round(Number(val) || 0);
+        return num < 0 ? '-¥' + Math.abs(num).toLocaleString('ja-JP') : '¥' + num.toLocaleString('ja-JP');
+      }
+
+      function escapeHtml(str) {
+        return String(str || '').replace(/[&<>"']/g, function (s) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s];
+        });
+      }
+
+      function $(id) { return document.getElementById(id); }
+
+      let options = [];
+      let nextOptionId = 1;
+      let reliefManualOverride = false;
+
+      function formatDateInput(d) {
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      }
+
+      function formatDateJP(str) {
+        if (!str) return '-';
+        const p = str.split('-');
+        return p.length === 3 ? p[0] + '年' + Number(p[1]) + '月' + Number(p[2]) + '日' : str;
+      }
+
+      function initDates() {
+        const today = new Date();
+        const valid = new Date(today);
+        valid.setDate(today.getDate() + 14);
+        if ($('inIssueDate')) $('inIssueDate').value = formatDateInput(today);
+        if ($('inValidUntil')) $('inValidUntil').value = formatDateInput(valid);
+      }
+
+      function renderOptionsEditor() {
+        const container = $('optionsContainer');
+        if (!container) return;
+        container.innerHTML = '';
+        if (options.length === 0) {
+          container.innerHTML = '<div class="text-[11px] text-slate-400 text-center py-2 border border-dashed border-slate-300 rounded-lg">追加項目はありません（「＋ 行を追加」で登録できます）</div>';
+          return;
+        }
+        options.forEach(function (opt) {
+          const row = document.createElement('div');
+          row.className = 'bg-slate-50 border border-slate-200 rounded-lg p-2.5 flex flex-wrap sm:flex-nowrap items-center gap-2';
+          row.innerHTML =
+            '<input type="text" data-id="' + opt.id + '" value="' + escapeHtml(opt.name) + '" placeholder="項目名" class="opt-name flex-1 min-w-[140px] rounded border border-slate-300 px-2.5 py-1 text-xs bg-white">' +
+            '<div class="flex items-center gap-1"><span class="text-xs text-slate-500">¥</span>' +
+            '<input type="number" min="0" step="10" data-id="' + opt.id + '" value="' + opt.price + '" class="opt-price w-24 rounded border border-slate-300 px-2 py-1 text-xs text-right font-bold bg-white"></div>' +
+            '<button type="button" data-id="' + opt.id + '" class="opt-del text-xs text-slate-400 hover:text-red-600 px-1.5 py-0.5 cursor-pointer">✕</button>';
+          container.appendChild(row);
+        });
+        container.querySelectorAll('.opt-name').forEach(function (el) {
+          el.addEventListener('input', function (e) {
+            const t = options.find(function (o) { return o.id === Number(e.target.getAttribute('data-id')); });
+            if (t) { t.name = e.target.value; calculateAndRender(); }
+          });
+        });
+        container.querySelectorAll('.opt-price').forEach(function (el) {
+          el.addEventListener('input', function (e) {
+            const t = options.find(function (o) { return o.id === Number(e.target.getAttribute('data-id')); });
+            if (t) { t.price = Math.max(0, Number(e.target.value) || 0); calculateAndRender(); }
+          });
+        });
+        container.querySelectorAll('.opt-del').forEach(function (el) {
+          el.addEventListener('click', function (e) {
+            options = options.filter(function (o) { return o.id !== Number(e.target.getAttribute('data-id')); });
+            renderOptionsEditor();
+            calculateAndRender();
+          });
+        });
+      }
+
+      function calculateAndRender() {
+        try {
+          if ($('pvQuoteNo')) $('pvQuoteNo').textContent = ($('inQuoteNo') && $('inQuoteNo').value) || '-';
+          if ($('pvIssueDate')) $('pvIssueDate').textContent = formatDateJP($('inIssueDate') && $('inIssueDate').value);
+          if ($('pvValidUntil')) $('pvValidUntil').textContent = formatDateJP($('inValidUntil') && $('inValidUntil').value);
+          if ($('pvClientName')) $('pvClientName').textContent = ($('inClientName') && $('inClientName').value) || '（宛先未入力）';
+          if ($('pvSenderName')) $('pvSenderName').textContent = ($('inSenderName') && $('inSenderName').value) || '株式会社 コープ葬祭';
+          if ($('pvSenderBranch')) $('pvSenderBranch').textContent = ($('inSenderBranch') && $('inSenderBranch').value) || '';
+          if ($('pvOrigin')) $('pvOrigin').textContent = ($('inOrigin') && $('inOrigin').value) || '-';
+          if ($('pvDestination')) $('pvDestination').textContent = ($('inDestination') && $('inDestination').value) || '-';
+
+          const baseFee = floorYen(BASE_RAW);
+
+          const km = Math.max(0, Number($('inDistance') ? $('inDistance').value : 0) || 0);
+          const extraUnits = km > 10 ? Math.ceil((km - 10) / 10) : 0;
+          const distanceFee = floorYen(extraUnits * ADD_UNIT);
+
+          if ($('badgeDistanceFee')) $('badgeDistanceFee').textContent = '距離加算: ' + yen(distanceFee);
+          if ($('lblDistanceBreakdown')) $('lblDistanceBreakdown').textContent = '計算対象：' + km + 'km（初乗り10km除く ' + extraUnits + '区間加算）';
+          if ($('pvDistanceBreakdown')) $('pvDistanceBreakdown').textContent = km + 'km（初乗り10km除く ' + extraUnits + '区間加算）';
+
+          const pickupQty = Math.max(0, Math.floor(Number($('inPickupQty') ? $('inPickupQty').value : 0) || 0));
+          const pickupFee = floorYen(pickupQty * 2500);
+          const placementQty = Math.max(0, Math.floor(Number($('inPlacementQty') ? $('inPlacementQty').value : 0) || 0));
+          const placementFee = floorYen(placementQty * 2500);
+
+          const chkRelief = $('chkRelief');
+          if (chkRelief && !reliefManualOverride) chkRelief.checked = km >= 150;
+          const reliefOn = chkRelief ? chkRelief.checked : false;
+          const reliefFee = reliefOn ? 20000 : 0;
+
+          if ($('badgeReliefStatus')) {
+            if (km >= 150 && reliefOn) {
+              $('badgeReliefStatus').textContent = reliefManualOverride ? '手動ON' : '150km以上のため自動ON';
+              $('badgeReliefStatus').className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300';
+            } else if (km >= 150 && !reliefOn) {
+              $('badgeReliefStatus').textContent = '150km以上（手動OFF中）';
+              $('badgeReliefStatus').className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-600';
+            } else {
+              $('badgeReliefStatus').textContent = reliefOn ? '手動ON' : '150km未満（対象外）';
+              $('badgeReliefStatus').className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500';
+            }
+          }
+
+          const nightWorkOn = $('chkNightWork') ? $('chkNightWork').checked : false;
+          const nightSelect = $('inNightMinutes');
+          const nightRow = $('nightTimeRow');
+
+          if (nightSelect && nightRow) {
+            nightSelect.disabled = !nightWorkOn;
+            if (nightWorkOn) {
+              nightRow.classList.remove('opacity-50');
+              nightSelect.classList.remove('bg-slate-100');
+              nightSelect.classList.add('bg-white');
+            } else {
+              nightRow.classList.add('opacity-50');
+              nightSelect.classList.remove('bg-white');
+              nightSelect.classList.add('bg-slate-100');
+            }
+          }
+
+          const nightWorkFee = nightWorkOn ? 2100 : 0;
+          const nightMinutes = nightWorkOn && nightSelect ? Math.max(0, Number(nightSelect.value) || 0) : 0;
+          const nightUnits = Math.floor(nightMinutes / 30);
+          const nightTimeFee = nightWorkOn ? floorYen(nightUnits * 1100) : 0;
+
+          const highwayFee = floorYen(Math.max(0, Number($('inHighwayFee') ? $('inHighwayFee').value : 0) || 0));
+          const discountRate = Math.min(100, Math.max(0, Number($('inDiscountRate') ? $('inDiscountRate').value : 0) || 0));
+
+          // 割引対象の明細（立替金以外）
+          const discountableRows = [];
+          discountableRows.push({ name: '基本額：普通車（トヨタ ノア等／初乗り10km含む）', qty: '1 式', unitPrice: BASE_RAW, amount: baseFee });
+          if (extraUnits > 0) discountableRows.push({ name: '距離加算（' + km + 'km / 初乗り10km除く）', qty: extraUnits + ' 区間', unitPrice: ADD_UNIT, amount: distanceFee });
+          if (pickupQty > 0) discountableRows.push({ name: '迎地作業', qty: pickupQty + ' 作業', unitPrice: 2500, amount: pickupFee });
+          if (placementQty > 0) discountableRows.push({ name: '安置作業', qty: placementQty + ' 作業', unitPrice: 2500, amount: placementFee });
+          if (reliefOn) discountableRows.push({ name: '長距離交代人員（150km以上規定）', qty: '1 名', unitPrice: 20000, amount: reliefFee });
+          if (nightWorkOn) {
+            discountableRows.push({ name: '深夜・早朝作業（22:00〜5:00）', qty: '1 作業', unitPrice: 2100, amount: nightWorkFee });
+            if (nightMinutes > 0) {
+              discountableRows.push({ name: '深夜・早朝稼働時間（22:00〜5:00 / 30分毎）', qty: nightMinutes + ' 分', unitPrice: 1100, amount: nightTimeFee });
+            }
+          }
+
+          options.forEach(function (opt) {
+            const amt = floorYen(opt.price);
+            if (opt.name || amt > 0) {
+              discountableRows.push({ name: opt.name || '搬送用品・オプション', qty: '1 式', unitPrice: opt.price, amount: amt });
+            }
+          });
+
+          const discountableTotal = discountableRows.reduce(function (s, r) { return s + r.amount; }, 0);
+          const discountAmount = discountRate > 0 ? floorYen(discountableTotal * (discountRate / 100)) : 0;
+
+          if ($('lblDiscountPreview')) {
+            if (discountAmount > 0) {
+              $('lblDiscountPreview').textContent = '割引対象額 ' + yen(discountableTotal) + ' × ' + discountRate + '% ＝ -' + yen(discountAmount);
+              $('lblDiscountPreview').classList.remove('hidden');
+            } else {
+              $('lblDiscountPreview').classList.add('hidden');
+            }
+          }
+
+          const rows = discountableRows.slice();
+          if (discountAmount > 0) {
+            rows.push({
+              name: '割引（立替金以外 ' + discountRate + '%引き）',
+              qty: '1 式',
+              unitPrice: -discountAmount,
+              amount: -discountAmount,
+              isDiscount: true
+            });
+          }
+
+          // 立替金（割引対象外）
+          if (highwayFee > 0) {
+            rows.push({
+              name: '【立替金】高速道路料金（通常料金概算／実費精算・割引対象外）',
+              qty: '1 式',
+              unitPrice: highwayFee,
+              amount: highwayFee
+            });
+          }
+
+          const tbody = $('pvTableBody');
+          if (tbody) {
+            tbody.innerHTML = rows.map(function (r) {
+              const colorClass = r.isDiscount ? 'text-emerald-700 font-semibold' : 'text-slate-800';
+              const amtClass = r.isDiscount ? 'text-emerald-700 font-bold' : 'text-slate-900 font-semibold';
+              return '<tr>' +
+                '<td class="py-2 px-2.5 ' + colorClass + '">' + escapeHtml(r.name) + '</td>' +
+                '<td class="py-2 px-2 text-center text-slate-600">' + escapeHtml(r.qty) + '</td>' +
+                '<td class="py-2 px-2 text-right text-slate-600">' + yen(r.unitPrice) + '</td>' +
+                '<td class="py-2 px-2.5 text-right ' + amtClass + '">' + yen(r.amount) + '</td>' +
+              '</tr>';
+            }).join('');
+          }
+
+          const subtotal = rows.reduce(function (s, r) { return s + r.amount; }, 0);
+          const tax = floorYen(subtotal * 0.1);
+          const grandTotal = subtotal + tax;
+
+          if ($('pvSubtotal')) $('pvSubtotal').textContent = yen(subtotal);
+          if ($('pvTax')) $('pvTax').textContent = yen(tax);
+          if ($('pvTotalBottom')) $('pvTotalBottom').textContent = yen(grandTotal);
+          if ($('pvGrandTotal')) $('pvGrandTotal').textContent = yen(grandTotal) + '-';
+        } catch (err) { console.error(err); }
+      }
+
+      window.loadSampleData = function () {
+        reliefManualOverride = false;
+        initDates();
+        if ($('inQuoteNo')) $('inQuoteNo').value = 'CS-2027-001';
+        if ($('inClientName')) $('inClientName').value = '〇〇葬祭 御中（サンプル）';
+        if ($('inSenderName')) $('inSenderName').value = '株式会社 コープ葬祭';
+        if ($('inSenderBranch')) $('inSenderBranch').value = '本社：山口県萩市';
+        if ($('inOrigin')) $('inOrigin').value = '山口県萩市（本社車庫）';
+        if ($('inDestination')) $('inDestination').value = '広島県広島市（ご自宅）';
+        if ($('inDistance')) $('inDistance').value = 172;
+        if ($('inPickupQty')) $('inPickupQty').value = 1;
+        if ($('inPlacementQty')) $('inPlacementQty').value = 1;
+        if ($('chkRelief')) $('chkRelief').checked = true;
+        if ($('chkNightWork')) $('chkNightWork').checked = true;
+        if ($('inNightMinutes')) $('inNightMinutes').value = '120';
+        if ($('inHighwayFee')) $('inHighwayFee').value = 4800;
+        if ($('inDiscountRate')) $('inDiscountRate').value = 5;
+        options = [
+          { id: nextOptionId++, name: '防水シーツ・衛生用品一式', price: 5000 },
+          { id: nextOptionId++, name: 'ドライアイス（1日分）', price: 8000 }
+        ];
+        renderOptionsEditor();
+        calculateAndRender();
+      };
+
+      window.resetFormData = function () {
+        reliefManualOverride = false;
+        initDates();
+        if ($('inQuoteNo')) $('inQuoteNo').value = '';
+        if ($('inClientName')) $('inClientName').value = '';
+        if ($('inOrigin')) $('inOrigin').value = '';
+        if ($('inDestination')) $('inDestination').value = '';
+        if ($('inDistance')) $('inDistance').value = 0;
+        if ($('inPickupQty')) $('inPickupQty').value = 1;
+        if ($('inPlacementQty')) $('inPlacementQty').value = 1;
+        if ($('chkRelief')) $('chkRelief').checked = false;
+        if ($('chkNightWork')) $('chkNightWork').checked = false;
+        if ($('inNightMinutes')) $('inNightMinutes').value = '0';
+        if ($('inHighwayFee')) $('inHighwayFee').value = 0;
+        if ($('inDiscountRate')) $('inDiscountRate').value = 0;
+        options = [];
+        renderOptionsEditor();
+        calculateAndRender();
+      };
+
+      function initApp() {
+        initDates();
+        if ($('btnReliefAuto')) $('btnReliefAuto').addEventListener('click', function () { reliefManualOverride = false; calculateAndRender(); });
+        if ($('btnAddOption')) $('btnAddOption').addEventListener('click', function () { options.push({ id: nextOptionId++, name: '', price: 0 }); renderOptionsEditor(); calculateAndRender(); });
+        document.querySelectorAll('input, select').forEach(function (el) {
+          if (el.id === 'chkRelief') {
+            el.addEventListener('change', function () { reliefManualOverride = true; calculateAndRender(); });
+          } else {
+            el.addEventListener('input', calculateAndRender);
+            el.addEventListener('change', calculateAndRender);
+          }
+        });
+        renderOptionsEditor();
+        calculateAndRender();
+      }
+
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initApp);
+      else initApp();
+    })();
+  </script>
+</body>
+</html>
